@@ -184,6 +184,7 @@ const S = { closets: [], items: [], docs: [], q: '', closet: '', type: '', low: 
 let db = null, assets = null, dl = null, readOnly = false;
 
 /* ---------- closets ---------- */
+const GUEST_FLOORS = Array.from({ length: 16 }, (_, i) => i + 3); // guest floors 3 to 18
 const HK_POS = ['High', 'Low', 'Back']; // housekeeping closets 1, 2, 3 on every floor
 const floorSet = (f) => [{ id: 'e' + f, floor: f, type: 'elec', name: 'Electrical ' + f }].concat([1, 2, 3].map((n) => ({ id: 'hk' + f + '-' + n, floor: f, type: 'hk', name: 'HK ' + HK_POS[n - 1] + ' ' + f })));
 // (old default names "HK 3-1/2/3" become "HK High 3", "HK Low 3", "HK Back 3"; returns true if any changed)
@@ -272,7 +273,7 @@ const LKEY = 'closet-inventory-v1';
 let localMode = false;
 function saveLocal() { if (!localMode) return; try { localStorage.setItem(LKEY, JSON.stringify({ closets: S.closets, items: S.items, floorNames: S.floorNames || {}, labels: S.labels || {} })); } catch (e) { toast('This browser would not save the change.'); } }
 function startLocal() { localMode = true; S.live = 'local'; let d = null; try { d = JSON.parse(localStorage.getItem(LKEY) || 'null'); } catch (e) {}
-  S.closets = sortClosets(((d && d.closets) || [1, 2, 3, 4, 5, 6].flatMap(floorSet)).map((c) => ({ ...c }))); if (renameOld(S.closets)) setTimeout(saveLocal, 0); S.items = (d && d.items) || []; S.floorNames = (d && d.floorNames) || {}; S.labels = (d && d.labels) || {}; applyLabels(); render(); }
+  S.closets = sortClosets(((d && d.closets) || GUEST_FLOORS.flatMap(floorSet)).map((c) => ({ ...c }))); if (renameOld(S.closets)) setTimeout(saveLocal, 0); S.items = (d && d.items) || []; S.floorNames = (d && d.floorNames) || {}; S.labels = (d && d.labels) || {}; applyLabels(); render(); }
 async function putItem(it) { const { id, ...body } = it; body.updated = Date.now(); it.updated = body.updated;
   const i = S.items.findIndex((x) => x.id === id); if (i >= 0) S.items[i] = it; else S.items.push(it);
   if (db) try { await itemsCol().doc(id).set(body); } catch (e) { fail(e); } else saveLocal(); }
@@ -406,7 +407,7 @@ function setupDlg() {
   let L = S.closets.map((c) => ({ ...c }));
   const draw = () => { const fs = L.map((c) => c.floor).filter((f) => f != null);
     open(`<h2>Floors and closets</h2><p class="muted">Each floor starts with one electrical room and three housekeeping closets. Rename, remove or add closets as your building needs.</p>
-      <div class="grid2"><label class="field">From floor<input id="sA" type="number" inputmode="numeric" value="${fs.length ? Math.min(...fs) : 1}"></label><label class="field">To floor<input id="sB" type="number" inputmode="numeric" value="${fs.length ? Math.max(...fs) : 6}"></label></div>
+      <div class="grid2"><label class="field">From floor<input id="sA" type="number" inputmode="numeric" value="${fs.length ? Math.min(...fs) : 3}"></label><label class="field">To floor<input id="sB" type="number" inputmode="numeric" value="${fs.length ? Math.max(...fs) : 18}"></label></div>
       <div class="foot" style="justify-content:flex-start"><button class="btn" id="sFill">Add missing floors</button></div>
       <div id="sList" style="margin-top:12px">${L.map((c, i) => `<div class="clrow"><input aria-label="Floor" type="number" data-i="${i}" data-f="floor" value="${esc(c.floor ?? '')}"><input aria-label="Name" data-i="${i}" data-f="name" value="${esc(c.name)}"><select aria-label="Type" data-i="${i}" data-f="type"><option value="hk" ${c.type !== 'elec' ? 'selected' : ''}>Housekeeping</option><option value="elec" ${c.type === 'elec' ? 'selected' : ''}>Electrical</option></select><button class="ib" data-rm="${i}" aria-label="Remove ${esc(c.name)}">✕</button></div>`).join('')}</div>
       <div class="foot"><button class="btn l" id="sAdd">Add a closet</button><button class="btn" data-close>Cancel</button><button class="btn pri" id="sSave">Save</button></div><p class="muted" id="sMsg"></p>`, 'Floors and closets');
@@ -467,7 +468,7 @@ render();
   try { const u = await C.use('user'); if (u && u.can) { const w = await u.can('data.write'); if (w === false) readOnly = true; } } catch (e) {}
   if (!db) { startLocal(); return; }
   const slow = setTimeout(() => { if (!S.live) $('#note').textContent = 'The inventory can’t be reached yet; it will appear when the connection returns.'; }, 10000);
-  db.doc('config/main').onSnapshot((s) => { if (S.edit && document.activeElement && document.activeElement.closest('#floors')) return; S.closets = sortClosets(((s.exists && s.data().closets) || []).map((c) => ({ ...c }))); S.floorNames = { ...((s.exists && s.data().floorNames) || {}) }; if (s.exists && !s.metadata.fromCache && renameOld(S.closets) && !readOnly) putCfg(); if (!s.exists && !s.metadata.fromCache && !S.cfgSeen && !readOnly) { S.closets = sortClosets([1, 2, 3, 4, 5, 6].flatMap(floorSet)); putCfg(); } S.cfgSeen = true; render(); }, () => {});
+  db.doc('config/main').onSnapshot((s) => { if (S.edit && document.activeElement && document.activeElement.closest('#floors')) return; S.closets = sortClosets(((s.exists && s.data().closets) || []).map((c) => ({ ...c }))); S.floorNames = { ...((s.exists && s.data().floorNames) || {}) }; if (s.exists && !s.metadata.fromCache && renameOld(S.closets) && !readOnly) putCfg(); if (!s.exists && !s.metadata.fromCache && !S.cfgSeen && !readOnly) { S.closets = sortClosets(GUEST_FLOORS.flatMap(floorSet)); putCfg(); } S.cfgSeen = true; render(); }, () => {});
   db.collection('items').onSnapshot((s) => { if (!s.metadata.fromCache) { S.live = true; clearTimeout(slow); }
     const local = new Set(pending.keys()); S.items = s.docs.map((d) => { const loc = local.has(d.id) && S.items.find((x) => x.id === d.id); return loc || { id: d.id, ...d.data() }; }); render(); },
     () => { clearTimeout(slow); S.live = true; render(); });
