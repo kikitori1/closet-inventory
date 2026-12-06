@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Closet Inventory</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a back-of-house tool a building engineer and housekeeping lead use every shift
+   IDEA the stacking plan pinned in the engineering office: every floor, its electrical room and three linen closets
+   PICTURE the building drawn as stacked floors of closet doors, each showing its stock and what's running low; tap one to filter
+   COLOUR stone ground, black ink, white panels, safety yellow for electrical rooms, brick for low stock
+   TYPE Schibsted Grotesk throughout
+   LAYOUT laptop: title + figures across the top, stacking plan full width, then search bar and the inventory table; phone: stacked, table rows become cards */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#ffffff,#22201d);--ink:light-dark(#151311,#efebe5);--mute:light-dark(#5d5850,#a49e95);--line:light-dark(#d4cfc7,#3b3732);--brick:light-dark(#c8371e,#ef6248);--volt:#f2c200;--voltink:#1a1600;--hk:light-dark(#151311,#efebe5);--hkink:light-dark(#ffffff,#151311);--soft:light-dark(#f3f1ed,#2b2925)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:20px;margin:0}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:16px 32px}
+.figs{display:flex;flex-wrap:wrap;gap:8px 28px}
+.figs div{display:flex;flex-direction:column}
+.figs b{font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.figs span{color:var(--mute);font-size:14px}
+.figs .warn b{color:var(--brick)}
+.note{margin-top:14px;padding:10px 14px;border-radius:10px;background:var(--panel);font-size:15px;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+.note:empty{display:none}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.bad{color:var(--brick)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.door:focus-visible{outline:3px solid var(--volt);outline-offset:2px}
+.btn[disabled]{opacity:.45;cursor:default}
+.plan{margin-top:22px;background:var(--panel);border-radius:14px;padding:14px 16px 8px}
+.planhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.key i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.floors{max-height:420px;overflow-y:auto;padding-right:4px}
+.floor{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:stretch;padding:6px 0;border-top:1px solid var(--line)}
+.floor:first-child{border-top:0}
+.fl{font-weight:700;font-size:15px;align-self:center}
+.fl small{display:block;color:var(--mute);font-weight:500;font-size:13px}
+.doors{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:8px}
+.door{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;min-height:62px;padding:8px 12px;border-radius:9px;border:2px solid transparent;cursor:pointer;background:var(--hk);color:var(--hkink)}
+.door.elec{background:var(--volt);color:var(--voltink)}
+.door b{font-size:15px}
+.door span{font-size:13px;opacity:.85}
+.door .lo{color:var(--brick);opacity:1;font-weight:700}
+.door.elec .lo{color:#8a1c08}
+.door:not(.elec) .lo{color:light-dark(#ff8f78,#b3260f)}
+.door.on{border-color:var(--brick);box-shadow:0 0 0 2px var(--brick)}
+.door.dim{opacity:.4}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-top:22px}
+.field{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
+.field input,.field select,.field textarea{min-height:44px;font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.grow{flex:1 1 220px}
+.chk{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;color:var(--ink);cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--brick)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.tablebox{margin-top:16px;background:var(--panel);border-radius:14px;overflow:hidden}
+.count{padding:12px 16px;color:var(--mute);font-size:14px;border-bottom:1px solid var(--line)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line)}
+td{padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.nm b{font-weight:600}
+td.nm small{display:block;color:var(--mute);font-size:13px}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.qty{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.qty button{width:36px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--soft);cursor:pointer;font-size:18px;line-height:1}
+.qty .n{min-width:44px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+tr.low .qty .n{color:var(--brick)}
+.tag{display:inline-block;font-size:12px;font-weight:700;padding:1px 7px;border-radius:99px;background:var(--brick);color:#fff;margin-left:6px;vertical-align:1px}
+.ctag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:6px;background:var(--hk);color:var(--hkink);white-space:nowrap}
+.ctag.elec{background:var(--volt);color:var(--voltink)}
+.rowacts{display:flex;gap:6px;justify-content:flex-end}
+.ib{min-width:40px;height:40px;border-radius:8px;border:1px solid var(--line);background:transparent;cursor:pointer;font-weight:600;padding:0 10px}
+.empty{padding:40px 16px;text-align:center;color:var(--mute)}
+.docs{margin-top:22px;background:var(--panel);border-radius:14px;padding:16px}
+.doclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:12px}
+.doc{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--soft)}
+.doc .ext{flex:none;width:44px;height:44px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:700;background:var(--ink);color:var(--bg);text-transform:uppercase}
+.doc a{color:var(--ink);font-weight:600;overflow-wrap:anywhere}
+.doc small{display:block;color:var(--mute);font-size:13px}
+.doc .ib{margin-left:auto;flex:none}
+.ov{position:fixed;inset:0;background:rgba(10,9,8,.55);display:none;align-items:flex-start;justify-content:center;padding:5vh 12px;z-index:20;overflow-y:auto}
+.ov.show{display:flex}
+.dlg{background:var(--panel);border-radius:16px;padding:20px;width:min(640px,100%);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.dlg h2{margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.full{grid-column:1/-1}
+.foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:18px}
+.foot .l{margin-right:auto}
+.prev{max-height:260px;overflow:auto;margin-top:12px;border:1px solid var(--line);border-radius:10px}
+.prev table{font-size:14px}
+.prev td,.prev th{padding:6px 8px;white-space:nowrap}
+.maps{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.progress{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin-top:12px}
+.progress i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
+.muted{color:var(--mute);font-size:14px}
+.clrow{display:grid;grid-template-columns:70px minmax(0,1fr) 130px 44px;gap:8px;align-items:center;padding:4px 0}
+.clrow input,.clrow select{min-height:40px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:16px}
+.restock h3{font-size:16px;margin:14px 0 4px}
+.restock ul{margin:0;padding-left:20px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:14px;align-items:center;z-index:30;max-width:calc(100% - 24px)}
+.toast.show{display:flex}
+.toast button{background:none;border:0;color:var(--volt);font-weight:700;cursor:pointer;min-height:36px}
+@media(prefers-reduced-motion:reduce){.progress i{transition:none}}
+@media(max-width:600px){
+.floor{grid-template-columns:1fr}.fl small{display:inline;margin-left:6px}
+.doors{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid2{grid-template-columns:1fr}
+.clrow{grid-template-columns:56px minmax(0,1fr) 44px}.clrow select{grid-column:2}
+.stack thead{display:none}.stack tr{display:grid;padding:10px 12px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;align-items:center;gap:12px;border:0;padding:4px 0}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}.stack td.nm::before{content:none}.stack td.nm{display:block}.rowacts{justify-content:flex-end}
+}
+</style>
+</head>
+<body>
+<div class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>Closet inventory</h1><div class="muted" id="sub">Housekeeping closets and electrical rooms, floor by floor</div></div>
+    <div class="figs" id="figs"></div>
+  </div>
+  <div class="note" id="note">Loading the inventory…</div>
+
+  <section class="plan" aria-label="Closets by floor">
+    <div class="planhead">
+      <h2>Closets by floor</h2>
+      <div class="key"><span><i style="background:var(--volt)"></i>Electrical room</span><span><i style="background:var(--hk)"></i>Housekeeping closet</span><span><i style="background:var(--brick)"></i>Below par</span></div>
+    </div>
+    <div class="floors" id="floors"></div>
+  </section>
+
+  <div class="bar">
+    <label class="field grow">Search supplies<input id="q" type="search" placeholder="Towels, breaker, bulbs…" autocomplete="off"></label>
+    <label class="field">Closet<select id="fc"></select></label>
+    <label class="field">Type<select id="ft"><option value="">All closets</option><option value="hk">Housekeeping</option><option value="elec">Electrical</option></select></label>
+    <label class="field">Sort<select id="fs"><option value="name">Name A–Z</option><option value="namez">Name Z–A</option><option value="closet">Closet, then name</option><option value="low">Most needed first</option><option value="qty">Quantity, low to high</option><option value="manual">Your own order</option></select></label>
+    <label class="chk"><input type="checkbox" id="fl">Below par only</label>
+  </div>
+  <div class="acts">
+    <button class="btn pri" id="bAdd">Add item</button>
+    <button class="btn" id="bImp">Import spreadsheet</button>
+    <button class="btn" id="bRe">Restock list</button>
+    <button class="btn" id="bExp">Export CSV</button>
+    <button class="btn" id="bSet">Floors and closets</button>
+  </div>
+
+  <div class="tablebox">
+    <div class="count" id="count"></div>
+    <table class="stack"><thead><tr><th>Supply</th><th>Closet</th><th>On hand</th><th class="num">Par</th><th class="num">Need</th><th></th></tr></thead><tbody id="tb"></tbody></table>
+  </div>
+
+  <section class="docs" aria-label="Documents">
+    <div class="planhead"><h2>Documents</h2><label class="btn" id="bDoc" style="display:inline-flex;align-items:center">Upload documents<input type="file" id="docIn" multiple accept=".pdf,.csv,.txt,.md,.json,image/*" hidden></label></div>
+    <div class="muted" id="docNote">Manuals, panel schedules, order sheets, SDS sheets and photos, kept with the inventory.</div>
+    <div class="doclist" id="docs"></div>
+  </section>
+</div></div>
+
+<div class="ov" id="ov"><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Undo</button></div>
+
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const nat = (a, b) => String(a ?? '').localeCompare(String(b ?? ''), undefined, { numeric: true, sensitivity: 'base' });
+const num = (v) => { const n = parseFloat(String(v ?? '').replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : 0; };
+const S = { closets: [], items: [], docs: [], q: '', closet: '', type: '', low: false, sort: 'name', live: false, cfgSeen: false };
+let db = null, assets = null, dl = null, readOnly = false;
+
+/* ---------- closets ---------- */
+const floorSet = (f) => [{ id: 'e' + f, floor: f, type: 'elec', name: 'Electrical ' + f }].concat([1, 2, 3].map((n) => ({ id: 'hk' + f + '-' + n, floor: f, type: 'hk', name: 'HK ' + f + '-' + n })));
+const cl = (id) => S.closets.find((c) => c.id === id);
+const clName = (id) => (cl(id) ? cl(id).name : id ? id : 'No closet');
+const sortClosets = (L) => L.sort((a, b) => ((a.floor ?? 9999) - (b.floor ?? 9999)) || ((a.type === 'elec' ? 0 : 1) - (b.type === 'elec' ? 0 : 1)) || nat(a.name, b.name));
+const clOrder = (id) => { const i = S.closets.findIndex((c) => c.id === id); return i < 0 ? 1e6 : i; };
+const normTxt = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+function findCloset(txt, L = S.closets) {
+  const t = String(txt || '').trim(); if (!t) return null;
+  const n = normTxt(t), byN = L.find((c) => normTxt(c.id) === n || normTxt(c.name) === n); if (byN) return byN.id;
+  let m = t.match(/\b(?:elec(?:trical)?|electric|er|e)\b\s*(?:room|closet|rm)?\s*(?:floor|fl)?\s*#?\s*(\d+)/i) || t.match(/^(?:floor|fl)?\s*(\d+)\s*(?:elec(?:trical)?|electric|er|e)\b/i);
+  if (m) { const c = L.find((x) => x.type === 'elec' && x.floor === +m[1]); if (c) return c.id; }
+  m = t.match(/(?:hk|housekeeping|house\s*keeping|linen|closet)\D*?(\d+)\D+(\d+)/i) || t.match(/^(?:floor|fl)?\s*(\d+)\s*\D+?\s*(?:hk|housekeeping|linen|closet)\s*#?\s*(\d+)/i);
+  if (m) { const c = L.find((x) => x.type === 'hk' && x.floor === +m[1] && new RegExp('-' + m[2] + '$').test(x.id)); if (c) return c.id; }
+  return null;
+}
+
+/* ---------- filtering and sorting ---------- */
+const need = (it) => Math.max(0, num(it.par) - num(it.qty));
+const isLow = (it) => num(it.par) > 0 && num(it.qty) < num(it.par);
+function view() {
+  const q = S.q.trim().toLowerCase();
+  let L = S.items.filter((it) => (!q || [it.name, it.category, it.notes].some((x) => String(x || '').toLowerCase().includes(q)))
+    && (!S.closet || it.closet === S.closet) && (!S.type || (cl(it.closet) || {}).type === S.type) && (!S.low || isLow(it)));
+  const by = { name: (a, b) => nat(a.name, b.name), namez: (a, b) => nat(b.name, a.name), closet: (a, b) => (clOrder(a.closet) - clOrder(b.closet)) || nat(a.name, b.name),
+    low: (a, b) => (need(b) - need(a)) || nat(a.name, b.name), qty: (a, b) => (num(a.qty) - num(b.qty)) || nat(a.name, b.name), manual: (a, b) => (num(a.order) - num(b.order)) || nat(a.name, b.name) }[S.sort];
+  return L.sort(by);
+}
+
+/* ---------- drawing ---------- */
+function renderFigs() {
+  const low = S.items.filter(isLow).length, last = S.items.reduce((m, it) => Math.max(m, it.updated || 0), 0);
+  $('#figs').innerHTML = [['' + S.items.length, 'supplies tracked'], ['' + low, 'below par', low ? 'warn' : ''], ['' + S.closets.length, 'closets'], [last ? new Date(last).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '—', 'last change']]
+    .map(([b, s, c]) => `<div class="${c || ''}"><b>${esc(b)}</b><span>${s}</span></div>`).join('');
+}
+function renderPlan() {
+  const floors = new Map(); S.closets.forEach((c) => { const f = c.floor ?? 'Other'; if (!floors.has(f)) floors.set(f, []); floors.get(f).push(c); });
+  const stat = new Map(); S.items.forEach((it) => { const s = stat.get(it.closet) || { n: 0, low: 0 }; s.n++; if (isLow(it)) s.low++; stat.set(it.closet, s); });
+  const keys = [...floors.keys()].sort((a, b) => (b === 'Other' ? -1 : a === 'Other' ? 1 : b - a));
+  $('#floors').innerHTML = keys.length ? keys.map((f) => { const cs = floors.get(f), lo = cs.reduce((m, c) => m + ((stat.get(c.id) || {}).low || 0), 0);
+    return `<div class="floor"><div class="fl">${f === 'Other' ? 'Other' : 'Floor ' + esc(f)}<small>${lo ? lo + ' below par' : 'all stocked'}</small></div><div class="doors">${cs.map((c) => { const s = stat.get(c.id) || { n: 0, low: 0 };
+      return `<button class="door ${c.type === 'elec' ? 'elec' : ''} ${S.closet === c.id ? 'on' : S.closet ? 'dim' : ''}" data-c="${esc(c.id)}" aria-pressed="${S.closet === c.id}"><b>${esc(c.name)}</b><span>${s.n} item${s.n === 1 ? '' : 's'}</span>${s.low ? `<span class="lo">${s.low} below par</span>` : ''}</button>`; }).join('')}</div></div>`; }).join('')
+    : '<div class="empty">No closets yet. Open “Floors and closets” to add your floors.</div>';
+  const opts = ['<option value="">All closets</option>'], byF = new Map();
+  S.closets.forEach((c) => { const f = c.floor ?? 'Other'; if (!byF.has(f)) byF.set(f, []); byF.get(f).push(c); });
+  byF.forEach((cs, f) => opts.push(`<optgroup label="${f === 'Other' ? 'Other' : 'Floor ' + esc(f)}">${cs.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</optgroup>`));
+  $('#fc').innerHTML = opts.join(''); $('#fc').value = S.closet;
+}
+function renderTable() {
+  const L = view(), man = S.sort === 'manual';
+  $('#count').textContent = L.length === S.items.length ? `${L.length} supplies` : `${L.length} of ${S.items.length} supplies` + (S.closet ? ` in ${clName(S.closet)}` : '');
+  $('#tb').innerHTML = L.length ? L.map((it, i) => { const c = cl(it.closet) || {}, lo = isLow(it);
+    return `<tr data-id="${esc(it.id)}" class="${lo ? 'low' : ''}"><td class="nm"><b>${esc(it.name)}</b>${lo ? '<span class="tag">Low</span>' : ''}<small>${esc([it.category, it.unit].filter(Boolean).join(' · ') || '—')}</small></td>
+      <td data-l="Closet"><span class="ctag ${c.type === 'elec' ? 'elec' : ''}">${esc(clName(it.closet))}</span></td>
+      <td data-l="On hand"><span class="qty"><button data-a="dec" aria-label="One less ${esc(it.name)}">−</button><span class="n">${esc(num(it.qty))}</span><button data-a="inc" aria-label="One more ${esc(it.name)}">+</button></span></td>
+      <td class="num" data-l="Par">${it.par === '' || it.par == null ? '—' : esc(num(it.par))}</td><td class="num" data-l="Need">${need(it) ? esc(need(it)) : '—'}</td>
+      <td><div class="rowacts">${man ? `<button class="ib" data-a="up" ${i ? '' : 'disabled'} aria-label="Move up">↑</button><button class="ib" data-a="down" ${i < L.length - 1 ? '' : 'disabled'} aria-label="Move down">↓</button>` : ''}<button class="ib" data-a="edit">Edit</button></div></td></tr>`; }).join('')
+    : `<tr><td colspan="6" class="empty">${S.items.length ? 'Nothing matches. Clear the search or pick another closet.' : 'No supplies yet. Add one, or import a spreadsheet.'}</td></tr>`;
+}
+function renderDocs() {
+  $('#bDoc').style.display = assets ? '' : 'none'; if (localMode) $('#docNote').textContent = 'Document uploads work when the app runs as a claude.ai artifact.';
+  $('#docs').innerHTML = S.docs.slice().sort((a, b) => (b.at || 0) - (a.at || 0)).map((d) => { const ext = (String(d.name).split('.').pop() || 'file').slice(0, 4);
+    return `<div class="doc"><span class="ext">${esc(ext)}</span><div><a href="/_blob/${encodeURIComponent(d.asset)}" target="_blank" rel="noopener">${esc(d.name)}</a><small>${esc(Math.max(1, Math.round((d.size || 0) / 1024)))} KB · ${d.at ? esc(new Date(d.at).toLocaleDateString()) : ''}</small></div>${assets ? `<button class="ib" data-doc="${esc(d.id)}" aria-label="Delete ${esc(d.name)}">✕</button>` : ''}</div>`; }).join('');
+}
+const render = () => { renderFigs(); renderPlan(); renderTable(); renderDocs(); renderNote(); };
+function renderNote() {
+  const n = $('#note'), parts = [];
+  if (localMode) parts.push('Saved in this browser only. Export CSV to back it up or move it.');
+  else if (!db && S.live === null) parts.push('Not connected: changes on this screen are not saved.');
+  else if (!S.live && db) parts.push('Loading the inventory…');
+  if (readOnly) parts.push('You can view this inventory but not change it.');
+  if (S.items.some((it) => it.sample)) parts.push('These are sample supplies to show how it works. <button class="btn" id="bClrS">Remove sample supplies</button>');
+  n.innerHTML = parts.join(' ');
+  const b = $('#bClrS'); if (b) b.onclick = async () => { const L = S.items.filter((it) => it.sample); for (const it of L) await delItem(it.id, true); toast(`Removed ${L.length} sample supplies`); };
+}
+
+/* ---------- saving ---------- */
+const itemsCol = () => db && db.collection('items');
+/* Outside claude.ai (or signed out) the inventory is kept in this browser instead */
+const LKEY = 'closet-inventory-v1';
+let localMode = false;
+function saveLocal() { if (!localMode) return; try { localStorage.setItem(LKEY, JSON.stringify({ closets: S.closets, items: S.items })); } catch (e) { toast('This browser would not save the change.'); } }
+function startLocal() { localMode = true; S.live = 'local'; let d = null; try { d = JSON.parse(localStorage.getItem(LKEY) || 'null'); } catch (e) {}
+  S.closets = sortClosets(((d && d.closets) || [1, 2, 3, 4, 5, 6].flatMap(floorSet)).map((c) => ({ ...c }))); S.items = (d && d.items) || []; render(); }
+async function putItem(it) { const { id, ...body } = it; body.updated = Date.now(); it.updated = body.updated;
+  const i = S.items.findIndex((x) => x.id === id); if (i >= 0) S.items[i] = it; else S.items.push(it);
+  if (db) try { await itemsCol().doc(id).set(body); } catch (e) { fail(e); } else saveLocal(); }
+async function delItem(id, quiet) { const it = S.items.find((x) => x.id === id); S.items = S.items.filter((x) => x.id !== id); render();
+  if (db) try { await itemsCol().doc(id).delete(); } catch (e) { fail(e); } else saveLocal();
+  if (!quiet && it) toast(`Deleted ${it.name}`, () => { putItem(it); render(); }); }
+async function putCfg() { if (db) try { await db.doc('config/main').set({ closets: S.closets }); } catch (e) { fail(e); } else saveLocal(); }
+const newId = () => 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function fail(e) { if (e && e.code === 'invalid_argument') { readOnly = true; renderNote(); } else if (e && e.code === 'quota_exceeded') toast('The inventory is full: delete some supplies or documents first.'); else toast('That change could not be saved. Try again.'); }
+const pending = new Map();
+function bump(id, d) { const it = S.items.find((x) => x.id === id); if (!it) return; it.qty = Math.max(0, num(it.qty) + d); render();
+  clearTimeout(pending.get(id)); pending.set(id, setTimeout(() => { pending.delete(id); putItem({ ...it }); }, 700)); }
+
+/* ---------- dialogs ---------- */
+const ov = $('#ov'), dlg = $('#dlg');
+function open(html, label) { dlg.innerHTML = html; dlg.setAttribute('aria-label', label); ov.classList.add('show'); const f = dlg.querySelector('input,select,button'); if (f) f.focus(); }
+const close = () => { ov.classList.remove('show'); dlg.innerHTML = ''; };
+ov.addEventListener('click', (e) => { if (e.target === ov || e.target.closest('[data-close]')) close(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && ov.classList.contains('show')) close(); });
+const closetOptions = (sel) => S.closets.map((c) => `<option value="${esc(c.id)}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+let tUndo = null, tT = 0;
+function toast(msg, undo) { $('#tmsg').textContent = msg; tUndo = undo || null; $('#tundo').style.display = undo ? '' : 'none'; $('#toast').classList.add('show'); clearTimeout(tT); tT = setTimeout(() => $('#toast').classList.remove('show'), 6000); }
+$('#tundo').onclick = () => { if (tUndo) tUndo(); tUndo = null; $('#toast').classList.remove('show'); };
+
+function editItem(id) {
+  const it = S.items.find((x) => x.id === id) || { id: newId(), name: '', closet: S.closet || (S.closets[0] || {}).id || '', qty: 0, par: '', unit: '', category: '', notes: '', order: S.items.reduce((m, x) => Math.max(m, num(x.order)), 0) + 1 };
+  const isNew = !S.items.some((x) => x.id === id);
+  open(`<h2>${isNew ? 'Add a supply' : 'Edit supply'}</h2><form id="f" class="grid2">
+    <label class="field full">Name<input id="eN" required value="${esc(it.name)}" placeholder="Bath towels"></label>
+    <label class="field">Closet<select id="eC">${closetOptions(it.closet)}</select></label>
+    <label class="field">Category<input id="eK" value="${esc(it.category)}" placeholder="Linen, lighting, breakers…" list="cats"></label>
+    <label class="field">On hand<input id="eQ" type="number" min="0" step="any" inputmode="decimal" value="${esc(num(it.qty))}"></label>
+    <label class="field">Par (keep at least)<input id="eP" type="number" min="0" step="any" inputmode="decimal" value="${esc(it.par)}"></label>
+    <label class="field">Unit<input id="eU" value="${esc(it.unit)}" placeholder="each, case, box"></label>
+    <label class="field full">Notes<textarea id="eX" rows="2" placeholder="Part number, vendor, where on the shelf">${esc(it.notes)}</textarea></label>
+    <datalist id="cats">${[...new Set(S.items.map((x) => x.category).filter(Boolean))].sort(nat).map((c) => `<option value="${esc(c)}">`).join('')}</datalist>
+    <div class="foot full">${isNew ? '' : '<button type="button" class="btn bad l" id="eDel">Delete</button>'}<button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save</button></div></form>`, isNew ? 'Add a supply' : 'Edit supply');
+  $('#f').onsubmit = (e) => { e.preventDefault(); const name = $('#eN').value.trim(); if (!name) return;
+    putItem({ ...it, name, closet: $('#eC').value, category: $('#eK').value.trim(), qty: num($('#eQ').value), par: $('#eP').value === '' ? '' : num($('#eP').value), unit: $('#eU').value.trim(), notes: $('#eX').value.trim(), sample: false }); close(); render(); };
+  if (!isNew) $('#eDel').onclick = () => { close(); delItem(it.id); };
+}
+
+/* ---------- spreadsheet import ---------- */
+const COLS = { name: ['item', 'name', 'supply', 'supplies', 'description', 'product', 'material', 'part'], closet: ['closet', 'location', 'room', 'storage', 'area'], floor: ['floor', 'level'], type: ['type', 'dept', 'department'],
+  qty: ['qty', 'quantity', 'count', 'onhand', 'stock', 'amount', 'inventory', 'have'], par: ['par', 'min', 'minimum', 'reorder', 'restock'], unit: ['unit', 'uom', 'units', 'size', 'pack'], category: ['category', 'group', 'kind', 'class'], notes: ['notes', 'note', 'comment', 'remarks', 'sku', 'vendor'] };
+const FIELD_NAMES = { name: 'Supply name', closet: 'Closet', floor: 'Floor', type: 'Closet type', qty: 'On hand', par: 'Par', unit: 'Unit', category: 'Category', notes: 'Notes' };
+function guessCols(head) { const used = new Set(), map = {};
+  Object.keys(COLS).forEach((k) => { const i = head.findIndex((h, j) => !used.has(j) && COLS[k].some((w) => normTxt(h) === w || normTxt(h).startsWith(w) || normTxt(h).includes(w))); if (i >= 0) { map[k] = i; used.add(i); } }); return map; }
+let XLSXp = null;
+const loadXLSX = () => XLSXp || (XLSXp = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = () => ok(window.XLSX); s.onerror = () => { XLSXp = null; no(new Error('load')); }; document.head.appendChild(s); }));
+function importDlg() {
+  open(`<h2>Import a spreadsheet</h2><p class="muted">Excel (.xlsx, .xls), OpenDocument or CSV. One row per supply; columns such as Item, Closet, Floor, Quantity, Par, Unit and Category are found by their headings. Closets like “HK 3-2”, “Housekeeping 3 closet 2”, “Elec 4” or “E4” are matched to your floors; any other closet name becomes a new closet.</p>
+    <label class="btn" style="display:inline-flex;align-items:center">Choose a file<input type="file" id="iF" accept=".xlsx,.xls,.ods,.csv,.tsv,.txt" hidden></label> <span class="muted" id="iName"></span>
+    <div id="iBody"></div><div class="foot"><button class="btn" data-close>Cancel</button></div>`, 'Import a spreadsheet');
+  $('#iF').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; $('#iName').textContent = f.name + ' · reading…';
+    try { const X = await loadXLSX(), wb = X.read(await f.arrayBuffer(), { type: 'array' }), sh = wb.Sheets[wb.SheetNames[0]];
+      let rows = X.utils.sheet_to_json(sh, { header: 1, defval: '', raw: false }).filter((r) => r.some((c) => String(c).trim()));
+      const hi = Math.max(0, rows.slice(0, 10).findIndex((r) => Object.keys(guessCols(r.map(String))).length >= 2));
+      const head = rows[hi].map((h, i) => String(h).trim() || 'Column ' + (i + 1)); rows = rows.slice(hi + 1);
+      $('#iName').textContent = `${f.name} · ${rows.length} rows` + (wb.SheetNames.length > 1 ? ` (first sheet, “${wb.SheetNames[0]}”)` : '');
+      mapStep(head, rows, guessCols(head), f);
+    } catch (err) { $('#iName').textContent = f.name + ' · could not be read. ' + (err.message === 'load' ? 'The spreadsheet reader did not load; check the connection.' : 'Is it a spreadsheet?'); } };
+}
+function mapStep(head, rows, map, file) {
+  const sel = (k) => `<label class="field">${FIELD_NAMES[k]}<select data-k="${k}"><option value="">(none)</option>${head.map((h, i) => `<option value="${i}" ${map[k] === i ? 'selected' : ''}>${esc(h)}</option>`).join('')}</select></label>`;
+  $('#iBody').innerHTML = `<div class="maps">${Object.keys(FIELD_NAMES).map(sel).join('')}</div><div id="iPrev"></div>`;
+  $('#iBody').querySelectorAll('select[data-k]').forEach((s) => { s.onchange = () => { if (s.value === '') delete map[s.dataset.k]; else map[s.dataset.k] = +s.value; prevStep(head, rows, map, file); }; });
+  prevStep(head, rows, map, file);
+}
+function buildRows(rows, map) {
+  const L = S.closets.map((c) => ({ ...c })), made = [];
+  const g = (r, k) => (map[k] == null ? '' : String(r[map[k]] ?? '').trim());
+  const out = rows.map((r) => { const name = g(r, 'name'); if (!name) return null;
+    let txt = g(r, 'closet'); const fl = g(r, 'floor'), ty = g(r, 'type');
+    let id = findCloset(txt, L) || findCloset([ty, fl, txt].filter(Boolean).join(' '), L) || (fl && /elec/i.test(ty + txt) ? findCloset('elec ' + num(fl), L) : null) || (fl && txt ? findCloset('hk ' + num(fl) + '-' + num(txt), L) : null);
+    if (!id && (txt || fl)) { const label = txt || ('Floor ' + fl); const f = fl ? num(fl) : (label.match(/\d+/) ? +label.match(/\d+/)[0] : null);
+      const c = { id: 'c' + normTxt(label).slice(0, 24) + (f ?? ''), floor: f != null && f < 1000 ? f : null, type: /elec|panel|er\b/i.test(ty + ' ' + label) ? 'elec' : 'hk', name: label };
+      if (!L.some((x) => x.id === c.id)) { L.push(c); made.push(c); } id = c.id; }
+    return { name, closet: id || '', qty: num(g(r, 'qty')), par: g(r, 'par') === '' ? '' : num(g(r, 'par')), unit: g(r, 'unit'), category: g(r, 'category'), notes: g(r, 'notes') }; }).filter(Boolean);
+  return { out, made, L };
+}
+function prevStep(head, rows, map, file) {
+  if (map.name == null) { $('#iPrev').innerHTML = '<p class="muted">Pick which column holds the supply names.</p>'; return; }
+  const { out, made } = buildRows(rows, map);
+  $('#iPrev').innerHTML = `<p class="muted">${out.length} supplies found${made.length ? `; ${made.length} new closet${made.length === 1 ? '' : 's'} will be added (${made.slice(0, 6).map((c) => esc(c.name)).join(', ')}${made.length > 6 ? '…' : ''})` : ''}.</p>
+    <div class="prev"><table><thead><tr><th>Supply</th><th>Closet</th><th class="num">On hand</th><th class="num">Par</th><th>Unit</th><th>Category</th></tr></thead><tbody>${out.slice(0, 8).map((r) => `<tr><td>${esc(r.name)}</td><td>${esc(r.closet ? (made.find((c) => c.id === r.closet) || cl(r.closet) || {}).name : '—')}</td><td class="num">${esc(r.qty)}</td><td class="num">${esc(r.par)}</td><td>${esc(r.unit)}</td><td>${esc(r.category)}</td></tr>`).join('')}</tbody></table></div>
+    <label class="chk"><input type="radio" name="iM" value="merge" checked>Add new supplies and update ones with the same name and closet</label>
+    <label class="chk"><input type="radio" name="iM" value="replace">Replace the whole inventory with this file</label>
+    ${assets && /\.csv$/i.test(file.name) ? '<label class="chk"><input type="checkbox" id="iKeep" checked>Also keep the file in Documents</label>' : ''}
+    <div class="progress" hidden id="iPg"><i></i></div><div class="foot"><button class="btn pri" id="iGo">Import ${out.length} supplies</button></div>`;
+  $('#iGo').onclick = () => runImport(rows, map, file);
+}
+async function runImport(rows, map, file) {
+  const { out, made, L } = buildRows(rows, map), mode = (dlg.querySelector('input[name=iM]:checked') || {}).value, keep = $('#iKeep') && $('#iKeep').checked;
+  $('#iGo').disabled = true; $('#iPg').hidden = false; const bar = $('#iPg i'); let done = 0; const total = out.length + (mode === 'replace' ? S.items.length : 0);
+  const step = () => { done++; bar.style.width = Math.round(done / Math.max(1, total) * 100) + '%'; };
+  if (made.length) { S.closets = sortClosets(L); await putCfg(); }
+  if (mode === 'replace') { for (const it of S.items.slice()) { if (db) try { await itemsCol().doc(it.id).delete(); } catch (e) {} step(); } S.items = []; saveLocal(); }
+  const key = (it) => normTxt(it.name) + '|' + it.closet; const have = new Map(S.items.map((it) => [key(it), it]));
+  let order = S.items.reduce((m, x) => Math.max(m, num(x.order)), 0);
+  for (const r of out) { const was = have.get(key(r)); await putItem(was ? { ...was, ...r, sample: false } : { id: newId(), ...r, order: ++order }); step(); if (done % 20 === 0) render(); }
+  if (keep) await uploadDocs([file]);
+  close(); render(); toast(`Imported ${out.length} supplies` + (made.length ? ` and ${made.length} new closets` : ''));
+}
+
+/* ---------- documents ---------- */
+async function uploadDocs(files) {
+  if (!assets) return;
+  for (const f of files) { try { toast('Uploading ' + f.name + '…'); const a = await assets.upload(f); const d = { id: 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: f.name, asset: a.id, size: a.sizeBytes || f.size, type: a.contentType || f.type, at: Date.now() };
+      S.docs.push(d); renderDocs(); if (db) { const { id, ...b } = d; await db.collection('docs').doc(id).set(b); } toast('Uploaded ' + f.name); }
+    catch (e) { toast(f.name + ' could not be uploaded' + (/xls|ods/i.test(f.name) ? ': use Import spreadsheet for Excel files.' : '.')); } }
+}
+$('#docIn').onchange = (e) => { uploadDocs([...e.target.files]); e.target.value = ''; };
+$('#docs').onclick = (e) => { const b = e.target.closest('[data-doc]'); if (!b) return; const d = S.docs.find((x) => x.id === b.dataset.doc); if (!d) return;
+  if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Delete?'; setTimeout(() => { if (b.isConnected) { b.dataset.sure = ''; b.textContent = '✕'; } }, 3000); return; }
+  S.docs = S.docs.filter((x) => x !== d); renderDocs(); (async () => { try { if (db) await db.collection('docs').doc(d.id).delete(); await assets.delete(d.asset); } catch (er) {} })(); toast('Deleted ' + d.name); };
+
+/* ---------- restock, export, setup ---------- */
+const csvCell = (v) => /[",\n]/.test(String(v ?? '')) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v ?? '');
+const toCSV = (L) => ['Supply,Closet,Floor,Closet type,On hand,Par,Need,Unit,Category,Notes'].concat(L.map((it) => { const c = cl(it.closet) || {}; return [it.name, clName(it.closet), c.floor ?? '', c.type === 'elec' ? 'Electrical' : 'Housekeeping', num(it.qty), it.par, need(it), it.unit, it.category, it.notes].map(csvCell).join(','); })).join('\n');
+async function save(name, text) { if (!dl) { if (localMode) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv' })); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); } else toast('Downloads are not available here; use Copy instead.'); return; } try { await dl.save({ filename: name, data: text }); } catch (e) { toast('The file was not saved.'); } }
+function restockDlg() {
+  const L = S.items.filter(isLow).sort((a, b) => (clOrder(a.closet) - clOrder(b.closet)) || nat(a.name, b.name)), by = new Map();
+  L.forEach((it) => { if (!by.has(it.closet)) by.set(it.closet, []); by.get(it.closet).push(it); });
+  const text = [...by].map(([c, its]) => clName(c) + '\n' + its.map((it) => `  ${it.name}: bring ${need(it)}${it.unit ? ' ' + it.unit : ''} (have ${num(it.qty)}, par ${num(it.par)})`).join('\n')).join('\n\n');
+  open(`<h2>Restock list</h2><div class="restock">${L.length ? [...by].map(([c, its]) => `<h3>${esc(clName(c))}</h3><ul>${its.map((it) => `<li>${esc(it.name)}: bring <b>${esc(need(it))}</b>${it.unit ? ' ' + esc(it.unit) : ''} <span class="muted">(have ${esc(num(it.qty))}, par ${esc(num(it.par))})</span></li>`).join('')}</ul>`).join('') : '<p class="muted">Every closet is at or above par.</p>'}</div>
+    <div class="foot"><button class="btn" data-close>Close</button>${L.length ? '<button class="btn" id="rCsv">Download CSV</button><button class="btn pri" id="rCopy">Copy list</button>' : ''}</div>`, 'Restock list');
+  if (L.length) { $('#rCopy').onclick = async () => { try { await navigator.clipboard.writeText(text); toast('Restock list copied'); } catch (e) { toast('Copy was blocked by the browser.'); } }; $('#rCsv').onclick = () => save('restock-list.csv', toCSV(L)); }
+}
+function setupDlg() {
+  let L = S.closets.map((c) => ({ ...c }));
+  const draw = () => { const fs = L.map((c) => c.floor).filter((f) => f != null);
+    open(`<h2>Floors and closets</h2><p class="muted">Each floor starts with one electrical room and three housekeeping closets. Rename, remove or add closets as your building needs.</p>
+      <div class="grid2"><label class="field">From floor<input id="sA" type="number" inputmode="numeric" value="${fs.length ? Math.min(...fs) : 1}"></label><label class="field">To floor<input id="sB" type="number" inputmode="numeric" value="${fs.length ? Math.max(...fs) : 6}"></label></div>
+      <div class="foot" style="justify-content:flex-start"><button class="btn" id="sFill">Add missing floors</button></div>
+      <div id="sList" style="margin-top:12px">${L.map((c, i) => `<div class="clrow"><input aria-label="Floor" type="number" data-i="${i}" data-f="floor" value="${esc(c.floor ?? '')}"><input aria-label="Name" data-i="${i}" data-f="name" value="${esc(c.name)}"><select aria-label="Type" data-i="${i}" data-f="type"><option value="hk" ${c.type !== 'elec' ? 'selected' : ''}>Housekeeping</option><option value="elec" ${c.type === 'elec' ? 'selected' : ''}>Electrical</option></select><button class="ib" data-rm="${i}" aria-label="Remove ${esc(c.name)}">✕</button></div>`).join('')}</div>
+      <div class="foot"><button class="btn l" id="sAdd">Add a closet</button><button class="btn" data-close>Cancel</button><button class="btn pri" id="sSave">Save</button></div><p class="muted" id="sMsg"></p>`, 'Floors and closets');
+    $('#sList').oninput = (e) => { const t = e.target, i = +t.dataset.i; if (!L[i]) return; L[i][t.dataset.f] = t.dataset.f === 'floor' ? (t.value === '' ? null : num(t.value)) : t.value; };
+    $('#sList').onchange = $('#sList').oninput;
+    $('#sList').onclick = (e) => { const b = e.target.closest('[data-rm]'); if (!b) return; const c = L[+b.dataset.rm], n = S.items.filter((it) => it.closet === c.id).length;
+      if (n && b.dataset.sure !== '1') { b.dataset.sure = '1'; $('#sMsg').textContent = `${c.name} holds ${n} supplies. Tap ✕ again to remove it; its supplies will show as “No closet”.`; return; } L.splice(+b.dataset.rm, 1); draw(); };
+    $('#sFill').onclick = () => { const a = num($('#sA').value), b = num($('#sB').value); if (b < a || b - a > 200) { $('#sMsg').textContent = 'Check the floor numbers.'; return; }
+      for (let f = a; f <= b; f++) floorSet(f).forEach((c) => { if (!L.some((x) => x.id === c.id)) L.push(c); }); sortClosets(L); draw(); };
+    $('#sAdd').onclick = () => { const f = L.length ? L[L.length - 1].floor : 1; L.push({ id: 'c' + Date.now().toString(36), floor: f, type: 'hk', name: 'New closet' }); draw(); const ins = dlg.querySelectorAll('.clrow input[data-f=name]'); ins[ins.length - 1].focus(); };
+    $('#sSave').onclick = () => { L.forEach((c) => { c.name = String(c.name || '').trim() || 'Closet'; }); S.closets = sortClosets(L); putCfg(); close(); if (S.closet && !cl(S.closet)) S.closet = ''; render(); toast('Closets saved'); };
+  };
+  draw();
+}
+
+/* ---------- controls ---------- */
+$('#q').oninput = (e) => { S.q = e.target.value; renderTable(); };
+$('#fc').onchange = (e) => { S.closet = e.target.value; renderPlan(); renderTable(); };
+$('#ft').onchange = (e) => { S.type = e.target.value; renderTable(); };
+$('#fs').onchange = (e) => { S.sort = e.target.value; renderTable(); try { localStorage.setItem('ci-sort', S.sort); } catch (er) {} };
+$('#fl').onchange = (e) => { S.low = e.target.checked; renderTable(); };
+$('#floors').onclick = (e) => { const d = e.target.closest('[data-c]'); if (!d) return; S.closet = S.closet === d.dataset.c ? '' : d.dataset.c; renderPlan(); renderTable(); };
+$('#bAdd').onclick = () => editItem(null);
+$('#bImp').onclick = importDlg;
+$('#bRe').onclick = restockDlg;
+$('#bExp').onclick = () => save('closet-inventory.csv', toCSV(view()));
+$('#bSet').onclick = setupDlg;
+$('#tb').onclick = (e) => { const b = e.target.closest('[data-a]'), tr = e.target.closest('tr[data-id]'); if (!b || !tr) return; const id = tr.dataset.id, a = b.dataset.a;
+  if (a === 'inc') bump(id, 1); else if (a === 'dec') bump(id, -1); else if (a === 'edit') editItem(id);
+  else if (a === 'up' || a === 'down') { const L = view(), i = L.findIndex((x) => x.id === id), j = a === 'up' ? i - 1 : i + 1; if (j < 0 || j >= L.length) return;
+    L.forEach((x, k) => { x.order = k + 1; }); const A = L[i], B = L[j]; [A.order, B.order] = [B.order, A.order]; render(); (async () => { await putItem({ ...A }); await putItem({ ...B }); })(); } };
+try { const s = localStorage.getItem('ci-sort'); if (s) { S.sort = s; $('#fs').value = s; } } catch (e) {}
+
+/* ---------- start ---------- */
+render();
+(async () => {
+  const C = window.claude; if (!C || !C.use) { startLocal(); return; }
+  [db, assets, dl] = await Promise.all([C.use('db'), C.use('assets').catch(() => null), C.use('downloads').catch(() => null)]);
+  try { const u = await C.use('user'); if (u && u.can) { const w = await u.can('data.write'); if (w === false) readOnly = true; } } catch (e) {}
+  if (!db) { startLocal(); return; }
+  const slow = setTimeout(() => { if (!S.live) $('#note').textContent = 'The inventory can’t be reached yet; it will appear when the connection returns.'; }, 10000);
+  db.doc('config/main').onSnapshot((s) => { S.closets = sortClosets(((s.exists && s.data().closets) || []).map((c) => ({ ...c }))); if (!s.exists && !s.metadata.fromCache && !S.cfgSeen && !readOnly) { S.closets = sortClosets([1, 2, 3, 4, 5, 6].flatMap(floorSet)); putCfg(); } S.cfgSeen = true; render(); }, () => {});
+  db.collection('items').onSnapshot((s) => { if (!s.metadata.fromCache) { S.live = true; clearTimeout(slow); }
+    const local = new Set(pending.keys()); S.items = s.docs.map((d) => { const loc = local.has(d.id) && S.items.find((x) => x.id === d.id); return loc || { id: d.id, ...d.data() }; }); render(); },
+    () => { clearTimeout(slow); S.live = true; render(); });
+  db.collection('docs').onSnapshot((s) => { S.docs = s.docs.map((d) => ({ id: d.id, ...d.data() })); renderDocs(); }, () => {});
+})();
+}
+</script>
+</body>
+</html>
