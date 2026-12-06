@@ -111,6 +111,12 @@ tr.low .qty .n{color:var(--brick)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;display:none;gap:14px;align-items:center;z-index:30;max-width:calc(100% - 24px)}
 .toast.show{display:flex}
 .toast button{background:none;border:0;color:var(--volt);font-weight:700;cursor:pointer;min-height:36px}
+.tr{display:flex;justify-content:flex-end;margin-bottom:6px}
+.editing [data-t]{outline:1.5px dashed var(--mute);outline-offset:3px;border-radius:4px;cursor:text}
+.editing [data-t]:focus{outline:2px solid var(--volt)}
+.door.ed{cursor:default}
+.door input,.fl input{width:100%;min-height:36px;font:inherit;font-weight:700;font-size:15px;padding:4px 8px;border-radius:6px;border:1px solid rgba(0,0,0,.25);background:rgba(255,255,255,.92);color:#151311}
+.fl input{border-color:var(--line);background:var(--panel);color:var(--ink)}
 @media(prefers-reduced-motion:reduce){.progress i{transition:none}}
 @media(max-width:600px){
 .floor{grid-template-columns:1fr}.fl small{display:inline;margin-left:6px}
@@ -123,26 +129,27 @@ tr.low .qty .n{color:var(--brick)}
 </head>
 <body>
 <div class="band"><div class="wrap">
+  <div class="tr"><button class="btn" id="bEdit" aria-pressed="false">Edit</button></div>
   <div class="top">
-    <div><h1>Closet inventory</h1><div class="muted" id="sub">Housekeeping closets and electrical rooms, floor by floor</div></div>
+    <div><h1 data-t="title">Closet inventory</h1><div class="muted" id="sub" data-t="sub">Housekeeping closets and electrical rooms, floor by floor</div></div>
     <div class="figs" id="figs"></div>
   </div>
   <div class="note" id="note">Loading the inventory…</div>
 
   <section class="plan" aria-label="Closets by floor">
     <div class="planhead">
-      <h2>Closets by floor</h2>
-      <div class="key"><span><i style="background:var(--volt)"></i>Electrical room</span><span><i style="background:var(--hk)"></i>Housekeeping closet</span><span><i style="background:var(--brick)"></i>Below par</span></div>
+      <h2 data-t="planTitle">Closets by floor</h2>
+      <div class="key"><span><i style="background:var(--volt)"></i><span data-t="keyE">Electrical room</span></span><span><i style="background:var(--hk)"></i><span data-t="keyH">Housekeeping closet</span></span><span><i style="background:var(--brick)"></i><span data-t="keyL">Below par</span></span></div>
     </div>
     <div class="floors" id="floors"></div>
   </section>
 
   <div class="bar">
-    <label class="field grow">Search supplies<input id="q" type="search" placeholder="Towels, breaker, bulbs…" autocomplete="off"></label>
-    <label class="field">Closet<select id="fc"></select></label>
-    <label class="field">Type<select id="ft"><option value="">All closets</option><option value="hk">Housekeeping</option><option value="elec">Electrical</option></select></label>
-    <label class="field">Sort<select id="fs"><option value="name">Name A–Z</option><option value="namez">Name Z–A</option><option value="closet">Closet, then name</option><option value="low">Most needed first</option><option value="qty">Quantity, low to high</option><option value="manual">Your own order</option></select></label>
-    <label class="chk"><input type="checkbox" id="fl">Below par only</label>
+    <label class="field grow"><span data-t="lSearch">Search supplies</span><input id="q" type="search" placeholder="Towels, breaker, bulbs…" autocomplete="off"></label>
+    <label class="field"><span data-t="lCloset">Closet</span><select id="fc"></select></label>
+    <label class="field"><span data-t="lType">Type</span><select id="ft"><option value="">All closets</option><option value="hk">Housekeeping</option><option value="elec">Electrical</option></select></label>
+    <label class="field"><span data-t="lSort">Sort</span><select id="fs"><option value="name">Name A–Z</option><option value="namez">Name Z–A</option><option value="closet">Closet, then name</option><option value="low">Most needed first</option><option value="qty">Quantity, low to high</option><option value="manual">Your own order</option></select></label>
+    <label class="chk"><input type="checkbox" id="fl"><span data-t="lLow">Below par only</span></label>
   </div>
   <div class="acts">
     <button class="btn pri" id="bAdd">Add item</button>
@@ -154,12 +161,12 @@ tr.low .qty .n{color:var(--brick)}
 
   <div class="tablebox">
     <div class="count" id="count"></div>
-    <table class="stack"><thead><tr><th>Supply</th><th>Closet</th><th>On hand</th><th class="num">Par</th><th class="num">Need</th><th></th></tr></thead><tbody id="tb"></tbody></table>
+    <table class="stack"><thead><tr><th data-t="h1">Supply</th><th data-t="h2">Closet</th><th data-t="h3">On hand</th><th class="num" data-t="h4">Par</th><th class="num" data-t="h5">Need</th><th></th></tr></thead><tbody id="tb"></tbody></table>
   </div>
 
   <section class="docs" aria-label="Documents">
-    <div class="planhead"><h2>Documents</h2><label class="btn" id="bDoc" style="display:inline-flex;align-items:center">Upload documents<input type="file" id="docIn" multiple accept=".pdf,.csv,.txt,.md,.json,image/*" hidden></label></div>
-    <div class="muted" id="docNote">Manuals, panel schedules, order sheets, SDS sheets and photos, kept with the inventory.</div>
+    <div class="planhead"><h2 data-t="docsTitle">Documents</h2><label class="btn" id="bDoc" style="display:inline-flex;align-items:center">Upload documents<input type="file" id="docIn" multiple accept=".pdf,.csv,.txt,.md,.json,image/*" hidden></label></div>
+    <div class="muted" id="docNote" data-t="docNote">Manuals, panel schedules, order sheets, SDS sheets and photos, kept with the inventory.</div>
     <div class="doclist" id="docs"></div>
   </section>
 </div></div>
@@ -177,7 +184,11 @@ const S = { closets: [], items: [], docs: [], q: '', closet: '', type: '', low: 
 let db = null, assets = null, dl = null, readOnly = false;
 
 /* ---------- closets ---------- */
-const floorSet = (f) => [{ id: 'e' + f, floor: f, type: 'elec', name: 'Electrical ' + f }].concat([1, 2, 3].map((n) => ({ id: 'hk' + f + '-' + n, floor: f, type: 'hk', name: 'HK ' + f + '-' + n })));
+const HK_POS = ['High', 'Low', 'Back']; // housekeeping closets 1, 2, 3 on every floor
+const floorSet = (f) => [{ id: 'e' + f, floor: f, type: 'elec', name: 'Electrical ' + f }].concat([1, 2, 3].map((n) => ({ id: 'hk' + f + '-' + n, floor: f, type: 'hk', name: 'HK ' + HK_POS[n - 1] + ' ' + f })));
+// (old default names "HK 3-1/2/3" become "HK High 3", "HK Low 3", "HK Back 3"; returns true if any changed)
+const renameOld = (L) => { let ch = false; L.forEach((c) => { const m = String(c.id).match(/^hk(\d+)-([123])$/); if (m && c.name === 'HK ' + m[1] + '-' + m[2]) { c.name = 'HK ' + HK_POS[m[2] - 1] + ' ' + m[1]; ch = true; } }); return ch; };
+const flName = (f) => (f === 'Other' ? 'Other' : (S.floorNames || {})[f] || 'Floor ' + f);
 const cl = (id) => S.closets.find((c) => c.id === id);
 const clName = (id) => (cl(id) ? cl(id).name : id ? id : 'No closet');
 const sortClosets = (L) => L.sort((a, b) => ((a.floor ?? 9999) - (b.floor ?? 9999)) || ((a.type === 'elec' ? 0 : 1) - (b.type === 'elec' ? 0 : 1)) || nat(a.name, b.name));
@@ -188,6 +199,7 @@ function findCloset(txt, L = S.closets) {
   const n = normTxt(t), byN = L.find((c) => normTxt(c.id) === n || normTxt(c.name) === n); if (byN) return byN.id;
   let m = t.match(/\b(?:elec(?:trical)?|electric|er|e)\b\s*(?:room|closet|rm)?\s*(?:floor|fl)?\s*#?\s*(\d+)/i) || t.match(/^(?:floor|fl)?\s*(\d+)\s*(?:elec(?:trical)?|electric|er|e)\b/i);
   if (m) { const c = L.find((x) => x.type === 'elec' && x.floor === +m[1]); if (c) return c.id; }
+  { const p = t.match(/\b(high|low|back)\b/i), fn = t.match(/\d+/); if (p && fn) { const c = L.find((x) => x.id === 'hk' + (+fn[0]) + '-' + (HK_POS.findIndex((w) => w.toLowerCase() === p[1].toLowerCase()) + 1)); if (c) return c.id; } }
   m = t.match(/(?:hk|housekeeping|house\s*keeping|linen|closet)\D*?(\d+)\D+(\d+)/i) || t.match(/^(?:floor|fl)?\s*(\d+)\s*\D+?\s*(?:hk|housekeeping|linen|closet)\s*#?\s*(\d+)/i);
   if (m) { const c = L.find((x) => x.type === 'hk' && x.floor === +m[1] && new RegExp('-' + m[2] + '$').test(x.id)); if (c) return c.id; }
   return null;
@@ -216,12 +228,13 @@ function renderPlan() {
   const stat = new Map(); S.items.forEach((it) => { const s = stat.get(it.closet) || { n: 0, low: 0 }; s.n++; if (isLow(it)) s.low++; stat.set(it.closet, s); });
   const keys = [...floors.keys()].sort((a, b) => (b === 'Other' ? -1 : a === 'Other' ? 1 : b - a));
   $('#floors').innerHTML = keys.length ? keys.map((f) => { const cs = floors.get(f), lo = cs.reduce((m, c) => m + ((stat.get(c.id) || {}).low || 0), 0);
-    return `<div class="floor"><div class="fl">${f === 'Other' ? 'Other' : 'Floor ' + esc(f)}<small>${lo ? lo + ' below par' : 'all stocked'}</small></div><div class="doors">${cs.map((c) => { const s = stat.get(c.id) || { n: 0, low: 0 };
+    return `<div class="floor"><div class="fl">${S.edit && f !== 'Other' ? `<input data-fl="${esc(f)}" value="${esc(flName(f))}" aria-label="Name of floor ${esc(f)}">` : esc(flName(f))}<small>${lo ? lo + ' below par' : 'all stocked'}</small></div><div class="doors">${cs.map((c) => { const s = stat.get(c.id) || { n: 0, low: 0 };
+      if (S.edit) return `<div class="door ed ${c.type === 'elec' ? 'elec' : ''}"><input data-cn="${esc(c.id)}" value="${esc(c.name)}" aria-label="Closet name"><span>${s.n} item${s.n === 1 ? '' : 's'}</span></div>`;
       return `<button class="door ${c.type === 'elec' ? 'elec' : ''} ${S.closet === c.id ? 'on' : S.closet ? 'dim' : ''}" data-c="${esc(c.id)}" aria-pressed="${S.closet === c.id}"><b>${esc(c.name)}</b><span>${s.n} item${s.n === 1 ? '' : 's'}</span>${s.low ? `<span class="lo">${s.low} below par</span>` : ''}</button>`; }).join('')}</div></div>`; }).join('')
     : '<div class="empty">No closets yet. Open “Floors and closets” to add your floors.</div>';
   const opts = ['<option value="">All closets</option>'], byF = new Map();
   S.closets.forEach((c) => { const f = c.floor ?? 'Other'; if (!byF.has(f)) byF.set(f, []); byF.get(f).push(c); });
-  byF.forEach((cs, f) => opts.push(`<optgroup label="${f === 'Other' ? 'Other' : 'Floor ' + esc(f)}">${cs.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</optgroup>`));
+  byF.forEach((cs, f) => opts.push(`<optgroup label="${esc(flName(f))}">${cs.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</optgroup>`));
   $('#fc').innerHTML = opts.join(''); $('#fc').value = S.closet;
 }
 function renderTable() {
@@ -236,7 +249,7 @@ function renderTable() {
     : `<tr><td colspan="6" class="empty">${S.items.length ? 'Nothing matches. Clear the search or pick another closet.' : 'No supplies yet. Add one, or import a spreadsheet.'}</td></tr>`;
 }
 function renderDocs() {
-  $('#bDoc').style.display = assets ? '' : 'none'; if (localMode) $('#docNote').textContent = 'Document uploads work when the app runs as a claude.ai artifact.';
+  $('#bDoc').style.display = assets ? '' : 'none'; if (localMode && !(S.labels || {}).docNote) $('#docNote').textContent = 'Document uploads work when the app runs as a claude.ai artifact.';
   $('#docs').innerHTML = S.docs.slice().sort((a, b) => (b.at || 0) - (a.at || 0)).map((d) => { const ext = (String(d.name).split('.').pop() || 'file').slice(0, 4);
     return `<div class="doc"><span class="ext">${esc(ext)}</span><div><a href="/_blob/${encodeURIComponent(d.asset)}" target="_blank" rel="noopener">${esc(d.name)}</a><small>${esc(Math.max(1, Math.round((d.size || 0) / 1024)))} KB · ${d.at ? esc(new Date(d.at).toLocaleDateString()) : ''}</small></div>${assets ? `<button class="ib" data-doc="${esc(d.id)}" aria-label="Delete ${esc(d.name)}">✕</button>` : ''}</div>`; }).join('');
 }
@@ -257,16 +270,16 @@ const itemsCol = () => db && db.collection('items');
 /* Outside claude.ai (or signed out) the inventory is kept in this browser instead */
 const LKEY = 'closet-inventory-v1';
 let localMode = false;
-function saveLocal() { if (!localMode) return; try { localStorage.setItem(LKEY, JSON.stringify({ closets: S.closets, items: S.items })); } catch (e) { toast('This browser would not save the change.'); } }
+function saveLocal() { if (!localMode) return; try { localStorage.setItem(LKEY, JSON.stringify({ closets: S.closets, items: S.items, floorNames: S.floorNames || {}, labels: S.labels || {} })); } catch (e) { toast('This browser would not save the change.'); } }
 function startLocal() { localMode = true; S.live = 'local'; let d = null; try { d = JSON.parse(localStorage.getItem(LKEY) || 'null'); } catch (e) {}
-  S.closets = sortClosets(((d && d.closets) || [1, 2, 3, 4, 5, 6].flatMap(floorSet)).map((c) => ({ ...c }))); S.items = (d && d.items) || []; render(); }
+  S.closets = sortClosets(((d && d.closets) || [1, 2, 3, 4, 5, 6].flatMap(floorSet)).map((c) => ({ ...c }))); if (renameOld(S.closets)) setTimeout(saveLocal, 0); S.items = (d && d.items) || []; S.floorNames = (d && d.floorNames) || {}; S.labels = (d && d.labels) || {}; applyLabels(); render(); }
 async function putItem(it) { const { id, ...body } = it; body.updated = Date.now(); it.updated = body.updated;
   const i = S.items.findIndex((x) => x.id === id); if (i >= 0) S.items[i] = it; else S.items.push(it);
   if (db) try { await itemsCol().doc(id).set(body); } catch (e) { fail(e); } else saveLocal(); }
 async function delItem(id, quiet) { const it = S.items.find((x) => x.id === id); S.items = S.items.filter((x) => x.id !== id); render();
   if (db) try { await itemsCol().doc(id).delete(); } catch (e) { fail(e); } else saveLocal();
   if (!quiet && it) toast(`Deleted ${it.name}`, () => { putItem(it); render(); }); }
-async function putCfg() { if (db) try { await db.doc('config/main').set({ closets: S.closets }); } catch (e) { fail(e); } else saveLocal(); }
+async function putCfg() { if (db) try { await db.doc('config/main').set({ closets: S.closets, floorNames: S.floorNames || {} }); } catch (e) { fail(e); } else saveLocal(); }
 const newId = () => 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 function fail(e) { if (e && e.code === 'invalid_argument') { readOnly = true; renderNote(); } else if (e && e.code === 'quota_exceeded') toast('The inventory is full: delete some supplies or documents first.'); else toast('That change could not be saved. Try again.'); }
 const pending = new Map();
@@ -409,6 +422,25 @@ function setupDlg() {
   draw();
 }
 
+/* ---------- edit names: every title and label, floor and closet ---------- */
+const TXT = [...document.querySelectorAll('[data-t]')]; TXT.forEach((el) => { el.dataset.d = el.textContent; });
+function applyLabels() { const L = S.labels || {}; TXT.forEach((el) => { if (el === document.activeElement) return; el.textContent = L[el.dataset.t] || el.dataset.d; }); }
+async function saveLabels() { if (db) try { await db.doc('config/labels').set({ t: S.labels }); } catch (e) { fail(e); } else saveLocal(); }
+function setEdit(on) { S.edit = on; document.body.classList.toggle('editing', on); $('#bEdit').textContent = on ? 'Done' : 'Edit'; $('#bEdit').setAttribute('aria-pressed', on);
+  TXT.forEach((el) => { if (on) { el.contentEditable = 'plaintext-only'; if (el.contentEditable !== 'plaintext-only') el.contentEditable = 'true'; el.spellcheck = false; } else el.removeAttribute('contenteditable'); });
+  renderPlan(); }
+TXT.forEach((el) => {
+  el.addEventListener('keydown', (e) => { if (S.edit && e.key === 'Enter') { e.preventDefault(); el.blur(); } });
+  el.addEventListener('click', (e) => { if (S.edit) e.preventDefault(); }); // (a label's words don't jump to its box while editing)
+  el.addEventListener('blur', () => { if (!S.edit) return; const v = el.textContent.replace(/\s+/g, ' ').trim(), k = el.dataset.t; S.labels = S.labels || {};
+    if (!v || v === el.dataset.d) delete S.labels[k]; else S.labels[k] = v; el.textContent = S.labels[k] || el.dataset.d; saveLabels(); });
+});
+$('#bEdit').onclick = () => { if (document.activeElement && document.activeElement !== $('#bEdit')) document.activeElement.blur(); setEdit(!S.edit); if (!S.edit) render(); };
+$('#floors').addEventListener('change', (e) => { const t = e.target;
+  if (t.dataset.cn) { const c = cl(t.dataset.cn), v = t.value.trim(); if (c && v && v !== c.name) { c.name = v; putCfg(); renderTable(); } else if (c) t.value = c.name; }
+  if (t.dataset.fl) { const f = t.dataset.fl, v = t.value.trim(); S.floorNames = { ...(S.floorNames || {}) }; if (!v || v === 'Floor ' + f) delete S.floorNames[f]; else S.floorNames[f] = v; putCfg(); } });
+$('#floors').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.matches('input')) e.target.blur(); });
+
 /* ---------- controls ---------- */
 $('#q').oninput = (e) => { S.q = e.target.value; renderTable(); };
 $('#fc').onchange = (e) => { S.closet = e.target.value; renderPlan(); renderTable(); };
@@ -435,10 +467,11 @@ render();
   try { const u = await C.use('user'); if (u && u.can) { const w = await u.can('data.write'); if (w === false) readOnly = true; } } catch (e) {}
   if (!db) { startLocal(); return; }
   const slow = setTimeout(() => { if (!S.live) $('#note').textContent = 'The inventory can’t be reached yet; it will appear when the connection returns.'; }, 10000);
-  db.doc('config/main').onSnapshot((s) => { S.closets = sortClosets(((s.exists && s.data().closets) || []).map((c) => ({ ...c }))); if (!s.exists && !s.metadata.fromCache && !S.cfgSeen && !readOnly) { S.closets = sortClosets([1, 2, 3, 4, 5, 6].flatMap(floorSet)); putCfg(); } S.cfgSeen = true; render(); }, () => {});
+  db.doc('config/main').onSnapshot((s) => { if (S.edit && document.activeElement && document.activeElement.closest('#floors')) return; S.closets = sortClosets(((s.exists && s.data().closets) || []).map((c) => ({ ...c }))); S.floorNames = { ...((s.exists && s.data().floorNames) || {}) }; if (s.exists && !s.metadata.fromCache && renameOld(S.closets) && !readOnly) putCfg(); if (!s.exists && !s.metadata.fromCache && !S.cfgSeen && !readOnly) { S.closets = sortClosets([1, 2, 3, 4, 5, 6].flatMap(floorSet)); putCfg(); } S.cfgSeen = true; render(); }, () => {});
   db.collection('items').onSnapshot((s) => { if (!s.metadata.fromCache) { S.live = true; clearTimeout(slow); }
     const local = new Set(pending.keys()); S.items = s.docs.map((d) => { const loc = local.has(d.id) && S.items.find((x) => x.id === d.id); return loc || { id: d.id, ...d.data() }; }); render(); },
     () => { clearTimeout(slow); S.live = true; render(); });
+  db.doc('config/labels').onSnapshot((s) => { S.labels = { ...((s.exists && s.data().t) || {}) }; applyLabels(); }, () => {});
   db.collection('docs').onSnapshot((s) => { S.docs = s.docs.map((d) => ({ id: d.id, ...d.data() })); renderDocs(); }, () => {});
 })();
 }

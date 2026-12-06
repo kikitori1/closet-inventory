@@ -6,11 +6,12 @@ A one-file web app for tracking supplies in a hotel's housekeeping closets and e
 
 ## Features
 
-- **Floor map**: every floor with its electrical room and three housekeeping closets (the default), each showing how many supplies it holds and how many are below par. Tap a closet to filter.
+- **Floor map**: every floor with its electrical room and three housekeeping closets (by default HK High, HK Low and HK Back), each showing how many supplies it holds and how many are below par. Tap a closet to filter.
 - **Search** supplies by name, by closet, or both; filter by closet type or "below par only".
 - **Sort** by name (A–Z / Z–A), closet, most needed, lowest quantity, or your own order (↑ / ↓).
-- **Spreadsheet import** (.xlsx, .xls, .ods, .csv): columns are detected from their headings (Item, Closet, Floor, Quantity, Par, Unit, Category, Notes) and can be corrected before importing. Closet names like `HK 3-2`, `Housekeeping 3 closet 2`, `Elec 4` or `E4` are matched to floors; unknown closet names become new closets. Add/update or replace everything.
+- **Spreadsheet import** (.xlsx, .xls, .ods, .csv): columns are detected from their headings (Item, Closet, Floor, Quantity, Par, Unit, Category, Notes) and can be corrected before importing. Closet names like `HK High 3`, `3 Back`, `HK 3-2`, `Elec 4` or `E4` are matched to floors; unknown closet names become new closets. Add/update or replace everything.
 - **Any number of floors and closets**: generate a range of floors, rename, remove or add closets.
+- **Edit** (top right): rename the page title, headings, labels, floors and closets in place.
 - Par levels with a **Low** tag, quick + / − counts, a **restock list** grouped by closet (copy or CSV), **CSV export**, undo on delete.
 
 ## Running it
